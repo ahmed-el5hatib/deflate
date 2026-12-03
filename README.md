@@ -181,6 +181,22 @@ report as a flag, so nothing silently disappears. The verifier runs on the
 patched text afterwards exactly as it does without `-i`, and a failure still
 refuses the write.
 
+## Markdown and plain text
+
+The same rules run on Markdown and on plain text; the file extension decides
+(`.tex` LaTeX, `.md`/`.markdown` Markdown, anything else plain text) and
+`--input-format latex|markdown|text` overrides it.
+
+```bash
+python3 -m deflate notes.md --write notes.out.md
+```
+
+In Markdown, these are locked and never edited: YAML front matter, fenced code
+blocks, inline code spans, the URL half of a link, images, raw HTML tags and
+autolinks. Headings get the short-form rules only. The verifier re-reads the
+output with the same segmenter, so a change that breaks a fence or a link fails
+the same way a broken math span does.
+
 ## Report formats
 
 The terminal report is the default. `--format md` prints the same findings as

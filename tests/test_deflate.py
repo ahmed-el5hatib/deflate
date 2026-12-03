@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from deflate import cli, engine, report, rules, tex, verify  # noqa: E402
+from deflate import cli, engine, markdown, report, rules, tex, verify  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIXTURES = os.path.join(HERE, "fixtures")
@@ -294,7 +294,7 @@ class CommandLine(unittest.TestCase):
         analysis.output_text = analysis.output_text.replace("12 repetitions", "13 repetitions", 1)
         with tempfile.TemporaryDirectory() as tmp:
             out = os.path.join(tmp, "out.tex")
-            with mock.patch.object(engine, "run", return_value=analysis):
+            with mock.patch.object(engine, "analyse", return_value=analysis):
                 with redirect_stdout(io.StringIO()):
                     code = cli.main([os.path.join(FIXTURES, "dirty.tex"), "--write", out])
             self.assertEqual(code, 2)
@@ -577,3 +577,68 @@ class ReportFormats(unittest.TestCase):
         self.assertIn("wrote ", out)
         with open(path, encoding="utf-8") as fh:
             self.assertIn("# deflate report", fh.read())
+
+
+class MarkdownInput(unittest.TestCase):
+    """Markdown and plain text: same rules, own locked regions."""
+
+    MD = ("# A heading\n"
+          "\n"
+          "We utilize a ring buffer, and the queue is drained by the collector.\n"
+          "\n"
+          "```c\n"
+          "// delve into this and utilize that\n"
+          "```\n"
+          "\n"
+          "See the [spec](https://example.com/spec) and the `send_seq` field.\n")
+
+    def cli(self, name: str, text: str, *extra):
+        tmp = tempfile.mkdtemp()
+        src = os.path.join(tmp, name)
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        out = os.path.join(tmp, "out" + os.path.splitext(name)[1])
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = cli.main([src, "--write", out, *extra])
+        written = ""
+        if os.path.exists(out):
+            with open(out, encoding="utf-8") as fh:
+                written = fh.read()
+        return code, buf.getvalue(), written
+
+    def test_markdown_segments_tile(self):
+        doc = markdown.segment(self.MD)
+        self.assertTrue(tex.tiles_exactly(doc))
+        self.assertTrue(any(s.kind == "heading" for s in doc.spans))
+
+    def test_markdown_code_block_is_locked(self):
+        code, out, written = self.cli("note.md", self.MD)
+        self.assertEqual(code, 0)
+        self.assertIn("// delve into this and utilize that", written)
+        self.assertIn("We use a ring buffer", written)
+
+    def test_markdown_link_and_inline_code_are_locked(self):
+        code, _, written = self.cli("note.md", self.MD)
+        self.assertEqual(code, 0)
+        self.assertIn("(https://example.com/spec)", written)
+        self.assertIn("`send_seq`", written)
+
+    def test_markdown_verifier_passes(self):
+        code, out, _ = self.cli("note.md", self.MD)
+        self.assertEqual(code, 0)
+        self.assertIn("VERIFY  PASS", out)
+
+    def test_plain_text_is_all_prose(self):
+        doc = markdown.segment_plain("Just a line with utilize in it.\n")
+        self.assertEqual([s.kind for s in doc.spans], ["prose"])
+
+    def test_txt_input_runs_as_plain_text(self):
+        code, out, written = self.cli("note.txt", "We utilize the tool.\n")
+        self.assertEqual(code, 0)
+        self.assertIn("We use the tool.", written)
+
+    def test_input_format_override(self):
+        code, out, _ = self.cli("note.md", self.MD, "--input-format", "text")
+        self.assertEqual(code, 0)
+        self.assertIn("VERIFY  PASS", out)
