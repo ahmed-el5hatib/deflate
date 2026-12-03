@@ -162,6 +162,25 @@ Complex passive voice, sentence reordering and any sentence whose claim you
 might be changing are out of scope for a rule engine. They are flagged for you
 to rewrite, never rewritten.
 
+## Reviewing changes one at a time
+
+`-i` asks about every fix before it is applied:
+
+```
+$ python3 -m deflate paper.tex -i --write out.tex
+
+  change 1: line 12  R01 inflated word
+  - delve into
+  + look at
+  apply? [y]es / [n]o / [a]ll / [q]uit:
+```
+
+`y` applies, `n` keeps the sentence as written, `a` accepts everything left,
+`q` stops asking. A declined change is not applied, but it still appears in the
+report as a flag, so nothing silently disappears. The verifier runs on the
+patched text afterwards exactly as it does without `-i`, and a failure still
+refuses the write.
+
 ## The verifier
 
 Every run is checked before anything is written. If any check fails, the tool
@@ -180,6 +199,7 @@ refuses to write output and exits non-zero.
 python3 -m deflate paper.tex                    # report only
 python3 -m deflate paper.tex --diff             # report plus unified diff
 python3 -m deflate paper.tex --write out.tex    # patch, verify, write
+python3 -m deflate paper.tex -i --write out.tex # review each change, then write
 python3 -m deflate paper.tex --json             # machine-readable report
 python3 -m deflate paper.tex --only R01,R02     # run a subset
 python3 -m deflate paper.tex --ignore R13,R15   # skip rules
