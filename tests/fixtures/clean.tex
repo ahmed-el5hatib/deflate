@@ -1,0 +1,41 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb,array}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{Testing a deterministic prose linter on LaTeX sources}
+\author{\IEEEauthorblockN{A. Test}}
+
+\begin{document}
+\maketitle
+
+\section{Collector design}
+
+The collector has two stages. A reader stage drains the queue, and a writer stage appends the records to a segment file. The two stages share a buffer but not a lock, so a slow disk write cannot block the reader.
+
+Each stage keeps a watermark for the restart case. When the writer fails, it reads the highest sequence number the reader has committed. The reader then resumes from that number and skips the records the writer already holds. This costs one restart and no record duplication.
+
+The segment file holds one header per segment. The header stores the record count, the first timestamp and the previous header offset. A reader can therefore check completeness without scanning the payloads. Equation~\eqref{eq:off} states the offset rule.
+
+\begin{equation}
+  o_k = o_{k-1} + n_k \cdot \ell
+  \label{eq:off}
+\end{equation}
+
+We measured the drain rate on a 250\,kbps link. The median drain latency was 100\% of the budget in all 12 cells. Queue depth stayed in the range 1,024.5--1,031.2 records, and the spread comes from batch size rather than from disk speed.
+
+The writer adds one checksum per segment. That cost is the price of the guarantees the reader stage does not provide on its own. A deployment that needs no checksum can drop the stage and keep the reader unchanged.
+
+\begin{table}[t]
+\caption{Measured cost per stage.}
+\begin{tabular}{lrr}
+\hline
+Stage & Bytes & Share \\
+\hline
+Header & 512 & 71\% \\
+Record & 128 & 26\% \\
+\hline
+\end{tabular}
+\end{table}
+
+Related work splits into two groups. Designs that flush per record pay a write cost on every record, and designs that flush per batch pay it once. The Okafor design \cite{okafor24} sits in the first group. The Lindqvist design \cite{lindqvist25} sits in the second, and its restart story is thinner than ours.
+
+\end{document}

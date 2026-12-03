@@ -1,0 +1,102 @@
+"""Command line interface.
+
+  python3 -m deflate.cli paper.tex                 report only
+  python3 -m deflate.cli paper.tex --write out.tex report, patch, verify, write
+  python3 -m deflate.cli paper.tex --diff          include the unified diff
+  python3 -m deflate.cli paper.tex --json          machine-readable report
+
+Exit codes
+  0  ran, no violations at or above --fail-on
+  1  ran, violations at or above --fail-on
+  2  verifier failed: output refused
+  3  input or usage error
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+
+from . import engine, report, rules, verify
+
+
+def _parse_rule_list(value: str | None) -> set[str] | None:
+    if not value:
+        return None
+    out = set()
+    for part in value.replace(" ", "").split(","):
+        if not part:
+            continue
+        rid = part.upper()
+        if rid not in rules.RULES:
+            raise SystemExit(f"unknown rule id: {part}")
+        out.add(rid)
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(
+        prog="deflate",
+        description="Deterministic AI-tell detector and mechanical fixer for LaTeX prose. "
+                    "No model, no rewriting service: a rule engine plus a verifier.")
+    p.add_argument("tex", help="input .tex file")
+    p.add_argument("--write", metavar="OUT", help="write the patched file here (only if the verifier passes)")
+    p.add_argument("--diff", action="store_true", help="print a unified diff of every change")
+    p.add_argument("--json", action="store_true", help="machine-readable report")
+    p.add_argument("--only", metavar="R01,R02", help="run only these rules")
+    p.add_argument("--ignore", metavar="R13,R15", help="skip these rules")
+    p.add_argument("--min-severity", choices=["error", "warn", "info"], help="report only at or above this severity")
+    p.add_argument("--fail-on", choices=["error", "warn", "info", "never"], default="never",
+                   help="exit 1 if a violation at or above this severity exists (default: never)")
+    p.add_argument("--max-per-rule", type=int, default=0,
+                   help="print at most N examples per rule (0 = all)")
+    p.add_argument("--list-rules", action="store_true", help="print the rule table and exit")
+    args = p.parse_args(argv)
+
+    if args.list_rules:
+        for r in rules.ALL_RULES:
+            print(f"{r.id:5s} {r.severity:6s} {'fix' if r.fixable else 'flag':5s} "
+                  f"ref {r.ref:3s}  {r.name}: {r.description}")
+        return 0
+
+    try:
+        with open(args.tex, "r", encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        print(f"deflate: cannot read {args.tex}: {exc}", file=sys.stderr)
+        return 3
+
+    only = _parse_rule_list(args.only)
+    ignore = _parse_rule_list(args.ignore)
+    analysis = engine.run(text, only=only, ignore=ignore, min_severity=args.min_severity)
+
+    vrep = verify.verify(analysis.doc, analysis.output_text,
+                         allowed_splits=analysis.splits,
+                         stats_in=analysis.stats_in, stats_out=analysis.stats_out,
+                         from_name=args.tex, to_name=args.write or "<output>")
+
+    if args.json:
+        print(report.render_json(analysis, vrep, args.tex))
+    else:
+        print(report.render(analysis, vrep, args.tex, show_diff=args.diff,
+                            max_per_rule=args.max_per_rule))
+
+    if args.write:
+        if not vrep.ok:
+            print("\nrefused: the verifier failed, so no output was written", file=sys.stderr)
+            return 2
+        with open(args.write, "w", encoding="utf-8") as fh:
+            fh.write(analysis.output_text)
+        if not args.json:
+            print(f"\nwrote {args.write}")
+
+    if args.fail_on != "never" and analysis.violations:
+        order = engine.SEVERITY_ORDER
+        worst = min(order[v.severity] for v in analysis.violations)
+        if worst <= order[args.fail_on]:
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
