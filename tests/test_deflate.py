@@ -536,3 +536,44 @@ class ProjectConfig(unittest.TestCase):
         self.write_config({"rules": {"R13": {"severity": "critical"}}})
         code, _ = self.run_cli()
         self.assertEqual(code, 3)
+
+
+class ReportFormats(unittest.TestCase):
+    """Markdown and HTML reports carry the same facts as the text report."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.src = os.path.join(self.dir, "paper.tex")
+        with open(self.src, "w", encoding="utf-8") as fh:
+            fh.write("\\begin{document}\nWe utilize the tool. The design is fast, reliable, and scalable.\n\\end{document}\n")
+
+    def run_cli(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = cli.main([self.src, *extra])
+        return code, buf.getvalue()
+
+    def test_markdown_has_table_and_sections(self):
+        code, out = self.run_cli("--format", "md")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("# deflate report"))
+        self.assertIn("| rule | severity | count | what |", out)
+        self.assertIn("| R01 | error |", out)
+        self.assertIn("### R01 inflated word (error, fix)", out)
+        self.assertIn("**Verifier: PASS**", out)
+
+    def test_html_is_standalone_and_escaped(self):
+        code, out = self.run_cli("--format", "html")
+        self.assertEqual(code, 0)
+        self.assertTrue(out.startswith("<!doctype html>"))
+        self.assertTrue(out.rstrip().endswith("</html>"))
+        self.assertIn("<table>", out)
+        self.assertNotIn("<script", out)
+
+    def test_report_file_is_written(self):
+        path = os.path.join(self.dir, "report.md")
+        code, out = self.run_cli("--format", "md", "--report", path)
+        self.assertEqual(code, 0)
+        self.assertIn("wrote ", out)
+        with open(path, encoding="utf-8") as fh:
+            self.assertIn("# deflate report", fh.read())

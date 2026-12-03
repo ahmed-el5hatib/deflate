@@ -77,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--write", metavar="OUT", help="write the patched file here (only if the verifier passes)")
     p.add_argument("--diff", action="store_true", help="print a unified diff of every change")
     p.add_argument("--json", action="store_true", help="machine-readable report")
+    p.add_argument("--format", choices=["text", "md", "html"], default="text",
+                   help="report format on stdout (default: text)")
+    p.add_argument("--report", metavar="FILE", help="also write the report to this file")
     p.add_argument("--only", metavar="R01,R02", help="run only these rules")
     p.add_argument("--ignore", metavar="R13,R15", help="skip these rules")
     p.add_argument("--min-severity", choices=["error", "warn", "info"], help="report only at or above this severity")
@@ -128,10 +131,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f"config  {cfg.path}")
 
     if args.json:
-        print(report.render_json(analysis, vrep, args.tex))
+        rendered = report.render_json(analysis, vrep, args.tex)
+    elif args.format == "md":
+        rendered = report.render_markdown(analysis, vrep, args.tex,
+                                          max_per_rule=args.max_per_rule)
+    elif args.format == "html":
+        rendered = report.render_html(analysis, vrep, args.tex,
+                                      max_per_rule=args.max_per_rule)
     else:
-        print(report.render(analysis, vrep, args.tex, show_diff=args.diff,
-                            max_per_rule=args.max_per_rule))
+        rendered = report.render(analysis, vrep, args.tex, show_diff=args.diff,
+                                 max_per_rule=args.max_per_rule)
+    print(rendered)
+
+    if args.report:
+        try:
+            with open(args.report, "w", encoding="utf-8") as fh:
+                fh.write(rendered + "\n")
+        except OSError as exc:
+            print(f"deflate: cannot write {args.report}: {exc}", file=sys.stderr)
+            return 3
+        print(f"\nwrote {args.report}")
 
     if args.interactive:
         declined = sum(1 for v in analysis.violations if "(declined" in v.message)

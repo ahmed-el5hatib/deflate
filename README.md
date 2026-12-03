@@ -181,6 +181,15 @@ report as a flag, so nothing silently disappears. The verifier runs on the
 patched text afterwards exactly as it does without `-i`, and a failure still
 refuses the write.
 
+## Report formats
+
+The terminal report is the default. `--format md` prints the same findings as
+Markdown (a summary table, then one section per rule), which is what you want in
+a pull request comment or a review note; `--format html` writes one standalone
+HTML file with no scripts and no external assets, which is what you want to send
+to a co-author. `--report FILE` saves whichever format you chose instead of only
+printing it. `--json` stays available for pipelines.
+
 ## Project config
 
 Drop a `.deflate.json` next to the paper, or pass `--config FILE`, and the run
@@ -229,6 +238,8 @@ python3 -m deflate paper.tex --diff             # report plus unified diff
 python3 -m deflate paper.tex --write out.tex    # patch, verify, write
 python3 -m deflate paper.tex -i --write out.tex # review each change, then write
 python3 -m deflate paper.tex --json             # machine-readable report
+python3 -m deflate paper.tex --format md        # Markdown report
+python3 -m deflate paper.tex --format html --report report.html
 python3 -m deflate paper.tex --only R01,R02     # run a subset
 python3 -m deflate paper.tex --ignore R13,R15   # skip rules
 python3 -m deflate paper.tex --fail-on error    # exit 1 if any error-level hit
