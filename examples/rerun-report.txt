@@ -1,7 +1,7 @@
 deflate 0.1  examples/patched.tex
 prose 487 words, 40 sentences, 25 paragraphs | locked: cite 1, code 1, comment 1, eqref 1, equation 1, figure 1, label 1, maketitle 1, math 1, postamble 1, preamble 1, ref 1, section 3, table 1, thebibliography 1, verbatim 1
 
-VIOLATIONS  25 (error 0, warn 16, info 9; fixable 0, flag-only 25)
+VIOLATIONS  23 (error 0, warn 16, info 7; fixable 0, flag-only 23)
   R01R inflated word (check context) [warn, flag] 4
     L12:18  'crucial': often a technical qualifier; keep if the claim needs it
               "crucial"
@@ -46,15 +46,11 @@ VIOLATIONS  25 (error 0, warn 16, info 9; fixable 0, flag-only 25)
   R12 forced triad [info, flag] 1
     L20:179  three-item list 'fast, reliable, and scalable' - use the count the meaning needs
               "fast, reliable, and scalable"
-  R13 passive with hidden actor [info, flag] 4
-    L14:72  passive with a by-phrase 'is drained by' - name the actor if it is clearer
-              "is drained by"
-    L20:220  passive with a by-phrase 'is implemented by' - name the actor if it is clearer
-              "is implemented by"
-    L20:267  passive with a by-phrase 'was validated by' - name the actor if it is clearer
-              "was validated by"
-    L52:92  passive with a by-phrase 'is anchored by' - name the actor if it is clearer
-              "is anchored by"
+  R13 passive with hidden actor [info, flag] 2
+    L20:220  passive with a by-phrase 'is implemented by the on-call team' - name the actor if it is clearer
+              "is implemented by the on-call team"
+    L20:267  passive with a by-phrase 'was validated by an external lab' - name the actor if it is clearer
+              "was validated by an external lab"
   R15 long paragraph [info, flag] 1
     L16:1  187 words in 4 sentences; split by topic
               "To keep the timing budget, we use a dedi"
@@ -76,3 +72,4 @@ VERIFY  PASS
   ok   locked regions locked spans and prose spans unchanged
   ok   sentences    40 -> 40 sentences (allowed up to 40: 0 split(s) from fixes)
   ok   words        487 -> 487 words (+0.0%)
+

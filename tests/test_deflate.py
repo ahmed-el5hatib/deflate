@@ -333,3 +333,75 @@ class CommandLine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FalsePositiveGuards(unittest.TestCase):
+    """Guards added after the open-access audit (docs/false-positive-audit.md)."""
+
+    def hits(self, text: str, rule: str) -> list:
+        body = "\\begin{document}\n" + text + "\n\\end{document}"
+        return [v for v in engine.run(body).violations if v.rule_id == rule]
+
+    # R12: a triad tell is three evaluative adjectives, not a list of nouns
+    def test_r12_flags_evaluative_adjectives(self):
+        self.assertEqual(len(self.hits("The pipeline is fast, reliable, and scalable.", "R12")), 1)
+
+    def test_r12_ignores_a_list_of_nouns(self):
+        self.assertEqual(self.hits("We report identification, estimation, and inference.", "R12"), [])
+
+    def test_r12_ignores_a_list_of_methods(self):
+        self.assertEqual(self.hits("The tools are parsing, indexing, and retrieval.", "R12"), [])
+
+    # R13: a by-phrase only hides an actor when the actor is people
+    def test_r13_flags_a_team(self):
+        self.assertEqual(len(self.hits("The design is implemented by the on-call team.", "R13")), 1)
+
+    def test_r13_flags_an_organisation(self):
+        self.assertEqual(len(self.hits("The design was validated by an external lab.", "R13")), 1)
+
+    def test_r13_ignores_a_technical_passive(self):
+        self.assertEqual(self.hits("The output can be verified by inspection.", "R13"), [])
+
+    def test_r13_ignores_a_thing_as_actor(self):
+        self.assertEqual(self.hits("The noise is suppressed by the feedback loop.", "R13"), [])
+
+    # R01 / R01R: words that are literal in technical writing are never replaced
+    def test_illuminating_is_flagged_not_replaced(self):
+        analysis = engine.run("\\begin{document}\nIlluminating the sample changes the phase.\n\\end{document}")
+        self.assertEqual([c.rule_id for c in analysis.changes if c.rule_id == "R01"], [])
+        self.assertTrue([v for v in analysis.violations if v.rule_id == "R01R"])
+
+    def test_paradigm_is_flagged_not_replaced(self):
+        analysis = engine.run("\\begin{document}\nThe paradigm shift is measurable.\n\\end{document}")
+        self.assertEqual([c.rule_id for c in analysis.changes if c.rule_id == "R01"], [])
+        self.assertTrue([v for v in analysis.violations if v.rule_id == "R01R"])
+
+    def test_leverage_is_still_replaced(self):
+        analysis = engine.run("\\begin{document}\nWe leverage the existing harness.\n\\end{document}")
+        self.assertIn("leverage", [c.before for c in analysis.changes])
+
+    def test_key_exchange_is_not_flagged(self):
+        self.assertEqual(self.hits("The protocol performs a key exchange first.", "R01R"), [])
+
+    def test_key_factor_is_flagged(self):
+        self.assertEqual(len(self.hits("Cost is a key factor here.", "R01R")), 1)
+
+    # R10: only a copula swap that keeps a grammatical noun phrase
+    def test_serves_as_before_an_article_is_fixed(self):
+        analysis = engine.run("\\begin{document}\nThe service serves as a bridge between tiers.\n\\end{document}")
+        self.assertTrue([c for c in analysis.changes if c.rule_id == "R10"])
+
+    def test_serve_as_before_a_bare_noun_is_not_fixed(self):
+        analysis = engine.run("\\begin{document}\nThese values serve as input to the solver.\n\\end{document}")
+        self.assertEqual([c for c in analysis.changes if c.rule_id == "R10"], [])
+
+    # R15: an abstract is one paragraph by convention
+    def test_long_abstract_is_not_flagged(self):
+        long_abstract = " ".join(["This sentence reports one measured result."] * 9)
+        body = "\\begin{document}\n\\begin{abstract}\n" + long_abstract + "\n\\end{abstract}\n\\end{document}"
+        self.assertEqual([v for v in engine.run(body).violations if v.rule_id == "R15"], [])
+
+    def test_long_body_paragraph_is_still_flagged(self):
+        long_para = " ".join(["This sentence reports one measured result."] * 9)
+        body = "\\begin{document}\n" + long_para + "\n\\end{document}"
+        self.assertEqual(len([v for v in engine.run(body).violations if v.rule_id == "R15"]), 1)

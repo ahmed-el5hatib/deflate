@@ -78,13 +78,13 @@ R08 = _rule("R08", "editorialising opener", "error", "C7", True,
 R09 = _rule("R09", "inflated significance", "warn", "C12", False,
             "A fact dressed as a milestone. Keep the fact, drop the framing.")
 R10 = _rule("R10", "copula avoidance", "error", "C11", True,
-            "serves as / stands as instead of is. Replaced by the plain copula.")
+            "serves as / stands as before an article, instead of is. Replaced by the plain copula.")
 R11 = _rule("R11", "vague attribution", "warn", "C9", False,
             "An unnamed authority stands in for a source. Name it or cut the claim.")
 R12 = _rule("R12", "forced triad", "info", "C6", False,
-            "Three single-word items in a row. Check the meaning needs three.")
+            "Three evaluative adjectives in a row. A list of nouns or methods is not flagged.")
 R13 = _rule("R13", "passive with hidden actor", "info", "C10", False,
-            "Passive with a 'by' phrase or an impersonal frame. Name the actor if clearer.")
+            "Passive whose 'by' phrase names people, or an impersonal frame. Name the actor if clearer.")
 R14 = _rule("R14", "long sentence", "warn", "C14", False,
             "Over 40 words. Split at a real clause boundary.")
 R15 = _rule("R15", "long paragraph", "info", "C14", False,
@@ -130,7 +130,6 @@ FIX_WORDS: dict[str, str] = {
     "utilize": "use", "utilizes": "uses", "utilizing": "using", "utilized": "used",
     "facilitate": "help", "facilitates": "helps", "facilitating": "helping", "facilitated": "helped",
     "encompass": "include", "encompasses": "includes", "encompassing": "including",
-    "illuminate": "clarify", "illuminates": "clarifies", "illuminating": "clarifying",
     "bolster": "support", "bolsters": "supports", "bolstered": "supported", "bolstering": "supporting",
     "intricate": "complex", "intricacies": "details",
     "enduring": "lasting",
@@ -139,7 +138,6 @@ FIX_WORDS: dict[str, str] = {
     "underscore": "show", "underscores": "shows", "underscoring": "showing",
     "impactful": "effective",
     "transformative": "far-reaching",
-    "paradigm": "model",
 }
 
 # Words that are tells in a blog post but routine technical vocabulary in a
@@ -149,9 +147,8 @@ FLAG_WORDS: dict[str, str] = {
     "crucial": "often a technical qualifier; keep if the claim needs it",
     "comprehensive": "often part of a title or a named survey",
     "significant": "a statistical term of art; check whether it means p<0.05 here",
-    "key": "often a real term (key exchange, key schedule)",
     "novel": "a claim word; the paper may mean it literally",
-    "landscape": "figurative use is a tell; technical use (landscape format) is not",
+    "landscape of": "figurative use is a tell; technical use (energy landscape) is not",
     "valuable": "check whether it adds a claim",
     "synergy": "usually empty",
     "paramount": "usually empty",
@@ -169,6 +166,21 @@ FLAG_WORDS: dict[str, str] = {
     "tapestry": "usually empty",
     "testament": "usually empty",
     "quietly": "usually empty",
+    # collocations that are tells where the bare word is not
+    "key factor": "often padding; the fact can usually stand alone",
+    "key role": "often padding; the fact can usually stand alone",
+    "key driver": "often padding; the fact can usually stand alone",
+    "key insight": "often padding; the fact can usually stand alone",
+    "key takeaway": "often padding; the fact can usually stand alone",
+    "key element": "often padding; the fact can usually stand alone",
+    "key component": "often padding; the fact can usually stand alone",
+    "key aspect": "often padding; the fact can usually stand alone",
+    "key challenge": "often padding; the fact can usually stand alone",
+    # literal in several fields, figurative otherwise: never replaced
+    "illuminate": "literal in optics and imaging; figurative use is the tell",
+    "illuminates": "literal in optics and imaging; figurative use is the tell",
+    "illuminating": "literal in optics and imaging; figurative use is the tell",
+    "paradigm": "a real term of art (paradigm shift, programming paradigm)",
 }
 
 # Run-up phrases: deleted outright. Longest first.
@@ -285,6 +297,7 @@ _QUAL_RE = _phrase_regex(QUALIFIERS.keys())
 _QUALFLAG_RE = _phrase_regex(QUALIFIER_FLAGS)
 _SIG_RE = _phrase_regex(SIGNIFICANCE)
 _COPULA_RE = _phrase_regex(COPULA.keys())
+_ARTICLE_AFTER = re.compile(r"\s+(?:a|an|the)\b", re.IGNORECASE)
 _ATTR_RE = _phrase_regex(ATTRIBUTION)
 _CHAT_RE = _phrase_regex(CHAT)
 _ASSOC_RE = _phrase_regex(ASSOCIATION)
@@ -440,6 +453,10 @@ def detect_copula(text: str, kind: str) -> list[Hit]:
     out: list[Hit] = []
     for m in _COPULA_RE.finditer(text):
         src = m.group(0)
+        # "serve as a baseline" -> "is a baseline" is safe; "serve as baseline"
+        # or "serve as input to" would need a rewrite, so leave those alone.
+        if src.lower().endswith("as") and not _ARTICLE_AFTER.match(text, m.end()):
+            continue
         repl = _match_case(src, COPULA[src.lower()])
         out.append(Hit(R10, m.start(), m.end(), f"copula avoidance '{src}' -> '{repl}'", repl))
     return out
@@ -451,6 +468,19 @@ def detect_attribution(text: str, kind: str) -> list[Hit]:
             for m in _ATTR_RE.finditer(text)]
 
 
+# Evaluative adjectives: the triad tell is three interchangeable praise words.
+# A three-item list of nouns or methods ("identification, estimation, and
+# inference") is ordinary technical writing and is not flagged.
+TRIAD_ADJECTIVES = {
+    "fast", "reliable", "scalable", "secure", "efficient", "robust", "powerful",
+    "flexible", "simple", "easy", "modern", "intuitive", "comprehensive",
+    "seamless", "innovative", "affordable", "accurate", "sustainable",
+    "transparent", "accessible", "responsive", "lightweight", "portable",
+    "versatile", "practical", "proven", "cutting-edge", "state-of-the-art",
+    "high-quality", "well-designed", "user-friendly", "cost-effective",
+    "world-class", "reliable", "clean", "clear", "smooth",
+}
+
 _TRIAD_RE = re.compile(r"\b([a-z][a-z-]{2,}),\s+([a-z][a-z-]{2,}),?\s+and\s+([a-z][a-z-]{2,})\b")
 
 
@@ -459,14 +489,31 @@ def detect_triad(text: str, kind: str) -> list[Hit]:
         return []
     out = []
     for m in _TRIAD_RE.finditer(text):
+        items = [w.lower() for w in m.groups()]
+        if not all(w in TRIAD_ADJECTIVES for w in items):
+            continue
         out.append(Hit(R12, m.start(), m.end(),
                        f"three-item list '{m.group(0)}' - use the count the meaning needs", None))
     return out
 
 
+# A by-phrase only hides an actor when the actor is a person or a group of
+# people. "can be verified by inspection" and "is suppressed by the feedback
+# loop" are ordinary scientific passive and are not flagged.
+_AGENT_NOUNS = (
+    r"(?:(?:an?|the)\s+(?:[\w-]+\s+){0,2})?"
+    r"(?:us|me|them|him|her|everyone|someone|people|many|some|others|"
+    r"researchers?|authors?|experts?|users?|practitioners?|engineers?|"
+    r"scientists?|developers?|analysts?|reviewers?|editors?|designers?|"
+    r"operators?|colleagues?|students?|teachers?|readers?|customers?|clients?|"
+    r"staff|teams?|community|communities|management|committee|group|"
+    r"labs?|institutes?|departments?|universit(?:y|ies)|compan(?:y|ies)|"
+    r"vendors?|manufacturers?|suppliers?|providers?|contractors?|"
+    r"agenc(?:y|ies)|firms?|organi[sz]ations?)"
+)
 _PASSIVE_RE = re.compile(
     r"\b(?:is|are|was|were|be|been|being)\s+(?:\w+(?:ed|en)|built|done|made|shown|given|taken|"
-    r"known|seen|found|held|sent|left|set)\s+by\b", re.IGNORECASE)
+    r"known|seen|found|held|sent|left|set)\s+by\s+" + _AGENT_NOUNS + r"\b", re.IGNORECASE)
 _IMPERSONAL_RE = re.compile(
     r"\b(?:it (?:was|is) (?:found|observed|noted|shown) that|it can be seen that)\b", re.IGNORECASE)
 
