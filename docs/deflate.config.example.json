@@ -1,0 +1,13 @@
+{
+  "deflate": {
+    "ignore": ["R14"],
+    "min_severity": "info"
+  },
+  "rules": {
+    "R15": {"enabled": false},
+    "R13": {"severity": "warn"}
+  },
+  "whitelist": {
+    "terms": ["leverage", "novel", "robust", "key factor"]
+  }
+}

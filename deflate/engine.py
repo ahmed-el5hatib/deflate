@@ -280,7 +280,7 @@ def _span_starts_block(doc: Document, index: int) -> bool:
 def analyse(doc: Document, only: set[str] | None = None,
             ignore: set[str] | None = None,
             min_severity: str | None = None,
-            decide=None) -> Analysis:
+            decide=None, config=None) -> Analysis:
     """Analyse a document.
 
     `decide`, when given, is called once per fixable change as
@@ -290,14 +290,24 @@ def analyse(doc: Document, only: set[str] | None = None,
     text = doc.text
     analysis = Analysis(doc=doc, output_text=text)
 
+    floor = min_severity or (config.min_severity if config else None)
+
+    def eff(rule: R.Rule) -> str:
+        return config.severity_of(rule.id, rule.severity) if config else rule.severity
+
     def wanted(rule: R.Rule) -> bool:
+        if config and not config.enabled(rule.id):
+            return False
         if only and rule.id not in only:
             return False
         if ignore and rule.id in ignore:
             return False
-        if min_severity and SEVERITY_ORDER[rule.severity] > SEVERITY_ORDER[min_severity]:
+        if floor and SEVERITY_ORDER[eff(rule)] > SEVERITY_ORDER[floor]:
             return False
         return True
+
+    def allowed(h: R.Hit, unit: str) -> bool:
+        return not (config and config.whitelisted(unit[h.start:h.end]))
 
     abstract_ranges = [(m.start(), m.end()) for m in _ABSTRACT_RE.finditer(text)]
 
@@ -317,9 +327,10 @@ def analyse(doc: Document, only: set[str] | None = None,
         block_start = _span_starts_block(doc, span_index)
 
         if span.kind == "heading":
-            hits = [h for h in _unit_hits(span_text, "heading") if wanted(h.rule)]
+            hits = [h for h in _unit_hits(span_text, "heading")
+                    if wanted(h.rule) and allowed(h, span_text)]
             new_text, applied, dropped = _apply(hits, span_text, span.start, doc, analysis, "heading",
-                                                decide=decide)
+                                                decide=decide, config=config)
             analysis.violations.extend(applied)
             analysis.violations.extend(dropped)
             in_words += R._word_count(span_text)
@@ -341,10 +352,10 @@ def analyse(doc: Document, only: set[str] | None = None,
             # paragraph-level rules
             for h in _paragraph_hits(para, span.start + p_a, sents,
                                      in_abstract(span.start + p_a)):
-                if not wanted(h.rule):
+                if not wanted(h.rule) or not allowed(h, para):
                     continue
                 analysis.violations.append(Violation(
-                    h.rule.id, h.rule.name, h.rule.severity, h.rule.ref,
+                    h.rule.id, h.rule.name, eff(h.rule), h.rule.ref,
                     doc.line_of(span.start + p_a + h.start),
                     doc.col_of(span.start + p_a + h.start),
                     para[h.start:h.end].strip(), h.message, False, None, "paragraph"))
@@ -352,12 +363,13 @@ def analyse(doc: Document, only: set[str] | None = None,
             rebuilt: list[str] = []
             for s_a, s_b in sents:
                 sent = para[s_a:s_b]
-                hits = [h for h in _unit_hits(sent, "sentence") if wanted(h.rule)]
+                hits = [h for h in _unit_hits(sent, "sentence")
+                        if wanted(h.rule) and allowed(h, sent)]
                 new_sent, applied, dropped = _apply(hits, sent, span.start + p_a + s_a,
                                                     doc, analysis, "sentence",
                                                     capitalize=(starts_sentence(text, span.start + p_a + s_a)
                                                                 or (p_a == 0 and s_a == 0 and block_start)),
-                                                    decide=decide)
+                                                    decide=decide, config=config)
                 analysis.violations.extend(applied)
                 analysis.violations.extend(dropped)
                 rebuilt.append(new_sent)
@@ -376,12 +388,16 @@ def analyse(doc: Document, only: set[str] | None = None,
 
 
 def _apply(hits: list[R.Hit], unit: str, unit_start: int, doc: Document,
-           analysis: Analysis, kind: str, capitalize: bool = True, decide=None):
+           analysis: Analysis, kind: str, capitalize: bool = True, decide=None,
+           config=None):
     """Apply non-overlapping fixes to one unit; return (new_text, violations, dropped).
 
     With `decide`, each candidate change is offered to it first and declined
     changes are reported instead of applied.
     """
+    def eff(rule: R.Rule) -> str:
+        return config.severity_of(rule.id, rule.severity) if config else rule.severity
+
     violations: list[Violation] = []
     fixable = sorted([h for h in hits if h.replacement is not None], key=lambda h: (h.start, -h.end))
     keep: list[R.Hit] = []
@@ -391,7 +407,7 @@ def _apply(hits: list[R.Hit], unit: str, unit_start: int, doc: Document,
     for h in fixable:
         if h.start < last_end:
             dropped.append(Violation(
-                h.rule.id, h.rule.name, h.rule.severity, h.rule.ref,
+                h.rule.id, h.rule.name, eff(h.rule), h.rule.ref,
                 doc.line_of(unit_start + h.start), doc.col_of(unit_start + h.start),
                 unit[h.start:h.end], h.message + " (overlaps another fix; apply by hand)",
                 False, None, kind))
@@ -428,23 +444,24 @@ def _apply(hits: list[R.Hit], unit: str, unit_start: int, doc: Document,
 
     for h in keep:
         violations.append(Violation(
-            h.rule.id, h.rule.name, h.rule.severity, h.rule.ref,
+            h.rule.id, h.rule.name, eff(h.rule), h.rule.ref,
             doc.line_of(unit_start + h.start), doc.col_of(unit_start + h.start),
             unit[h.start:h.end], h.message, True, h.replacement, kind))
     for h in flag_only:
         violations.append(Violation(
-            h.rule.id, h.rule.name, h.rule.severity, h.rule.ref,
+            h.rule.id, h.rule.name, eff(h.rule), h.rule.ref,
             doc.line_of(unit_start + h.start), doc.col_of(unit_start + h.start),
             unit[h.start:h.end], h.message, False, None, kind))
     for h in declined:
         violations.append(Violation(
-            h.rule.id, h.rule.name, h.rule.severity, h.rule.ref,
+            h.rule.id, h.rule.name, eff(h.rule), h.rule.ref,
             doc.line_of(unit_start + h.start), doc.col_of(unit_start + h.start),
             unit[h.start:h.end], h.message + " (declined; left as written)", False, None, kind))
     violations.sort(key=lambda v: (v.line, v.col))
     return new_unit, violations, dropped
 
 
-def run(text: str, only=None, ignore=None, min_severity=None, decide=None) -> Analysis:
+def run(text: str, only=None, ignore=None, min_severity=None, decide=None,
+        config=None) -> Analysis:
     return analyse(segment(text), only=only, ignore=ignore, min_severity=min_severity,
-                   decide=decide)
+                   decide=decide, config=config)
