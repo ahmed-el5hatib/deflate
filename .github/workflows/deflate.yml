@@ -1,0 +1,28 @@
+name: deflate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install .
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+      - name: Report on the sample
+        run: deflate examples/dirty.tex --format md --report deflate-report.md
+      - name: Report on the patched sample (this is the one that must stay clean)
+        run: deflate examples/patched.tex --fail-on error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deflate-report
+          path: deflate-report.md

@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
-from . import config, engine, report, rules, verify
+from . import config, engine, markdown, report, rules, tex, verify
 
 
 def _parse_rule_list(value: str | None) -> set[str] | None:
@@ -77,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--write", metavar="OUT", help="write the patched file here (only if the verifier passes)")
     p.add_argument("--diff", action="store_true", help="print a unified diff of every change")
     p.add_argument("--json", action="store_true", help="machine-readable report")
+    p.add_argument("--input-format", choices=["auto", "latex", "markdown", "text"], default="auto",
+                   help="how to read the input (default: by file extension, .tex = latex)")
     p.add_argument("--format", choices=["text", "md", "html"], default="text",
                    help="report format on stdout (default: text)")
     p.add_argument("--report", metavar="FILE", help="also write the report to this file")
@@ -119,13 +122,28 @@ def main(argv: list[str] | None = None) -> int:
     only = _parse_rule_list(args.only)
     ignore = _parse_rule_list(args.ignore)
     decide = _interactive_decider() if args.interactive else None
-    analysis = engine.run(text, only=only, ignore=ignore, min_severity=args.min_severity,
-                          decide=decide, config=cfg)
+    fmt = args.input_format
+    if fmt == "auto":
+        ext = os.path.splitext(args.tex)[1].lower()
+        fmt = ("latex" if ext in (".tex", ".latex", ".ltx")
+               else "markdown" if ext in (".md", ".markdown", ".mdown")
+               else "text")
+    if fmt == "latex":
+        doc = tex.segment(text)
+    elif fmt == "markdown":
+        doc = markdown.segment(text)
+    else:
+        doc = markdown.segment_plain(text)
+    analysis = engine.analyse(doc, only=only, ignore=ignore, min_severity=args.min_severity,
+                              decide=decide, config=cfg)
 
+    segmenter = {"latex": tex.segment, "markdown": markdown.segment,
+                 "text": markdown.segment_plain}[fmt]
     vrep = verify.verify(analysis.doc, analysis.output_text,
                          allowed_splits=analysis.splits,
                          stats_in=analysis.stats_in, stats_out=analysis.stats_out,
-                         from_name=args.tex, to_name=args.write or "<output>")
+                         from_name=args.tex, to_name=args.write or "<output>",
+                         segmenter=segmenter)
 
     if cfg and not args.json:
         print(f"config  {cfg.path}")

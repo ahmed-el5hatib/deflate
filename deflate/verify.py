@@ -88,8 +88,14 @@ def _fmt_counter_diff(a: Counter, b: Counter, label: str) -> str:
 
 def verify(doc_in: Document, text_out: str, allowed_splits: int = 0,
            stats_in: dict | None = None, stats_out: dict | None = None,
-           from_name: str = "in.tex", to_name: str = "out.tex") -> VerifyReport:
-    doc_out = segment(text_out)
+           from_name: str = "in.tex", to_name: str = "out.tex",
+           segmenter=None) -> VerifyReport:
+    """Check the patched text against the original.
+
+    `segmenter` re-splits the output the same way the input was split, so a
+    Markdown document is verified as Markdown and a LaTeX one as LaTeX.
+    """
+    doc_out = (segmenter or segment)(text_out)
     rep = VerifyReport()
 
     # 1. numbers
