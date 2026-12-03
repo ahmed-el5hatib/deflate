@@ -34,6 +34,39 @@ def _parse_rule_list(value: str | None) -> set[str] | None:
     return out
 
 
+def _interactive_decider():
+    """Ask about each change on the terminal. Empty answer means yes."""
+    state = {"n": 0, "all": False, "quit": False}
+
+    def decide(change) -> bool:
+        if state["quit"]:
+            return False
+        if state["all"]:
+            return True
+        state["n"] += 1
+        print(f"\n  change {state['n']}: line {change.line}  {change.rule_id} {change.rule_name}")
+        print(f"  - {change.before}")
+        print(f"  + {change.after}")
+        while True:
+            try:
+                answer = input("  apply? [y]es / [n]o / [a]ll / [q]uit: ").strip().lower()
+            except EOFError:
+                print()
+                state["quit"] = True
+                return False
+            if answer in ("", "y", "yes"):
+                return True
+            if answer in ("n", "no"):
+                return False
+            if answer in ("a", "all"):
+                state["all"] = True
+                return True
+            if answer in ("q", "quit"):
+                state["quit"] = True
+                return False
+    return decide
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="deflate",
@@ -51,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-per-rule", type=int, default=0,
                    help="print at most N examples per rule (0 = all)")
     p.add_argument("--list-rules", action="store_true", help="print the rule table and exit")
+    p.add_argument("-i", "--interactive", action="store_true",
+                   help="ask before applying each change: y(es), n(o), a(ll), q(uit)")
     args = p.parse_args(argv)
 
     if args.list_rules:
@@ -68,7 +103,9 @@ def main(argv: list[str] | None = None) -> int:
 
     only = _parse_rule_list(args.only)
     ignore = _parse_rule_list(args.ignore)
-    analysis = engine.run(text, only=only, ignore=ignore, min_severity=args.min_severity)
+    decide = _interactive_decider() if args.interactive else None
+    analysis = engine.run(text, only=only, ignore=ignore, min_severity=args.min_severity,
+                          decide=decide)
 
     vrep = verify.verify(analysis.doc, analysis.output_text,
                          allowed_splits=analysis.splits,
@@ -80,6 +117,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(report.render(analysis, vrep, args.tex, show_diff=args.diff,
                             max_per_rule=args.max_per_rule))
+
+    if args.interactive:
+        declined = sum(1 for v in analysis.violations if "(declined" in v.message)
+        print(f"\ninteractive: {len(analysis.changes)} accepted, {declined} declined "
+              f"(declined changes stay in the report as flags)")
 
     if args.write:
         if not vrep.ok:

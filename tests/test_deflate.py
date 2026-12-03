@@ -405,3 +405,59 @@ class FalsePositiveGuards(unittest.TestCase):
         long_para = " ".join(["This sentence reports one measured result."] * 9)
         body = "\\begin{document}\n" + long_para + "\n\\end{document}"
         self.assertEqual(len([v for v in engine.run(body).violations if v.rule_id == "R15"]), 1)
+
+
+class Interactive(unittest.TestCase):
+    """Per-change accept/reject: only accepted changes reach the output."""
+
+    TEXT = ("\\begin{document}\n"
+            "We utilize the tool. We delve into the data. We showcase the result.\n"
+            "\\end{document}\n")
+
+    def run_cli(self, answers: str):
+        out_dir = tempfile.mkdtemp()
+        src = os.path.join(out_dir, "in.tex")
+        dst = os.path.join(out_dir, "out.tex")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write(self.TEXT)
+        buf = io.StringIO()
+        with mock.patch("sys.stdin", io.StringIO(answers)), redirect_stdout(buf):
+            code = cli.main([src, "--interactive", "--write", dst])
+        written = ""
+        if os.path.exists(dst):
+            with open(dst, encoding="utf-8") as fh:
+                written = fh.read()
+        return code, buf.getvalue(), written
+
+    def test_yes_then_no_applies_only_the_first_change(self):
+        code, out, written = self.run_cli("y\nn\nn\n")
+        self.assertEqual(code, 0)
+        self.assertIn("use", written)
+        self.assertIn("delve", written)
+        self.assertIn("showcase", written)
+        self.assertIn("2 declined", out)
+
+    def test_all_applies_every_change(self):
+        code, out, written = self.run_cli("a\n")
+        self.assertEqual(code, 0)
+        self.assertIn("use", written)
+        self.assertIn("look at", written)
+        self.assertIn("show", written)
+        self.assertIn("0 declined", out)
+
+    def test_quit_leaves_the_file_alone(self):
+        code, out, written = self.run_cli("q\n")
+        self.assertEqual(code, 0)
+        self.assertEqual(written, self.TEXT)
+        self.assertIn("0 accepted", out)
+
+    def test_end_of_input_declines_the_rest(self):
+        code, out, written = self.run_cli("")
+        self.assertEqual(code, 0)
+        self.assertEqual(written, self.TEXT)
+        self.assertIn("0 accepted", out)
+
+    def test_declined_changes_are_still_reported(self):
+        code, out, _ = self.run_cli("n\nn\nn\n")
+        self.assertEqual(code, 0)
+        self.assertIn("declined; left as written", out)
