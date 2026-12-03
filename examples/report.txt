@@ -1,7 +1,7 @@
 deflate 0.1  examples/dirty.tex
 prose 528 words, 41 sentences, 25 paragraphs | locked: cite 1, code 1, comment 1, eqref 1, equation 1, figure 1, label 1, maketitle 1, math 1, postamble 1, preamble 1, ref 1, section 3, table 1, thebibliography 1, verbatim 1
 
-VIOLATIONS  59 (error 31, warn 19, info 9; fixable 31, flag-only 28)
+VIOLATIONS  57 (error 31, warn 19, info 7; fixable 31, flag-only 26)
   R01 inflated word [error, fix] 6
     L12:79  'delve into' -> 'look at'
               "delve into"
@@ -124,15 +124,11 @@ VIOLATIONS  59 (error 31, warn 19, info 9; fixable 31, flag-only 28)
   R12 forced triad [info, flag] 1
     L20:196  three-item list 'fast, reliable, and scalable' - use the count the meaning needs
               "fast, reliable, and scalable"
-  R13 passive with hidden actor [info, flag] 4
-    L14:74  passive with a by-phrase 'is drained by' - name the actor if it is clearer
-              "is drained by"
-    L20:237  passive with a by-phrase 'is implemented by' - name the actor if it is clearer
-              "is implemented by"
-    L20:284  passive with a by-phrase 'was validated by' - name the actor if it is clearer
-              "was validated by"
-    L52:92  passive with a by-phrase 'is anchored by' - name the actor if it is clearer
-              "is anchored by"
+  R13 passive with hidden actor [info, flag] 2
+    L20:237  passive with a by-phrase 'is implemented by the on-call team' - name the actor if it is clearer
+              "is implemented by the on-call team"
+    L20:284  passive with a by-phrase 'was validated by an external lab' - name the actor if it is clearer
+              "was validated by an external lab"
   R15 long paragraph [info, flag] 1
     L16:1  194 words in 4 sentences; split by topic
               "In order to keep the timing budget, we u"
@@ -155,3 +151,4 @@ VERIFY  PASS
   ok   locked regions locked spans and prose spans unchanged
   ok   sentences    41 -> 40 sentences (allowed up to 41: 0 split(s) from fixes)
   ok   words        528 -> 487 words (-7.8%)
+

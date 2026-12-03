@@ -209,7 +209,13 @@ def starts_sentence(text: str, offset: int) -> bool:
 # Analysis
 # ---------------------------------------------------------------------------
 
-def _paragraph_hits(para: str, para_start: int, sentences: list[tuple[int, int]]) -> list[R.Hit]:
+# An abstract is a single paragraph by convention, so the long-paragraph rule
+# says nothing useful inside one.
+_ABSTRACT_RE = re.compile(r"\\begin\s*\{\s*abstract\s*\}.*?\\end\s*\{\s*abstract\s*\}", re.S)
+
+
+def _paragraph_hits(para: str, para_start: int, sentences: list[tuple[int, int]],
+                    in_abstract: bool = False) -> list[R.Hit]:
     hits: list[R.Hit] = []
     sents = [para[a:b] for a, b in sentences]
     words = R._word_count(para)
@@ -232,8 +238,8 @@ def _paragraph_hits(para: str, para_start: int, sentences: list[tuple[int, int]]
                               f"opener '{o}...' repeats {counts[o]} times in this paragraph; "
                               f"merge or change the subject", None))
 
-    # R15 long paragraph
-    if words > 150 or len(sents) > 8:
+    # R15 long paragraph (skipped inside an abstract)
+    if not in_abstract and (words > 150 or len(sents) > 8):
         hits.append(R.Hit(R.R15, 0, min(len(para), 40),
                           f"{words} words in {len(sents)} sentences; split by topic", None))
 
@@ -286,6 +292,11 @@ def analyse(doc: Document, only: set[str] | None = None,
             return False
         return True
 
+    abstract_ranges = [(m.start(), m.end()) for m in _ABSTRACT_RE.finditer(text)]
+
+    def in_abstract(offset: int) -> bool:
+        return any(a <= offset < b for a, b in abstract_ranges)
+
     new_parts: list[str] = []
     in_words = in_sents = in_pars = 0
     out_words = out_sents = out_pars = 0
@@ -320,7 +331,8 @@ def analyse(doc: Document, only: set[str] | None = None,
             in_words += R._word_count(para)
 
             # paragraph-level rules
-            for h in _paragraph_hits(para, span.start + p_a, sents):
+            for h in _paragraph_hits(para, span.start + p_a, sents,
+                                     in_abstract(span.start + p_a)):
                 if not wanted(h.rule):
                     continue
                 analysis.violations.append(Violation(

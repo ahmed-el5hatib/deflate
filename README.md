@@ -36,7 +36,7 @@ a comment and the bibliography to show those are never touched.
 deflate 0.1  examples/dirty.tex
 prose 528 words, 41 sentences, 25 paragraphs | locked: cite 1, code 1, comment 1, eqref 1, equation 1, figure 1, label 1, maketitle 1, math 1, postamble 1, preamble 1, ref 1, section 3, table 1, thebibliography 1, verbatim 1
 
-VIOLATIONS  59 (error 31, warn 19, info 9; fixable 31, flag-only 28)
+VIOLATIONS  57 (error 31, warn 19, info 7; fixable 31, flag-only 26)
   R01 inflated word [error, fix] 6
     L12:79  'delve into' -> 'look at'
               "delve into"
@@ -53,7 +53,7 @@ VIOLATIONS  59 (error 31, warn 19, info 9; fixable 31, flag-only 28)
 ```
 
 Each violation carries the line, the column, the matched text, the rule and a
-severity. The full report, all 59 of them grouped by rule, is
+severity. The full report, all 57 of them grouped by rule, is
 [`examples/report.txt`](examples/report.txt).
 
 **2. The diff.** `python3 -m deflate examples/dirty.tex --diff --write examples/patched.tex`
@@ -97,14 +97,14 @@ VERIFY  PASS
 **4. Running it again changes nothing.** `python3 -m deflate examples/patched.tex`
 
 ```
-VIOLATIONS  25 (error 0, warn 16, info 9; fixable 0, flag-only 25)
+VIOLATIONS  23 (error 0, warn 16, info 7; fixable 0, flag-only 23)
   R01R inflated word (check context) [warn, flag] 4
     L12:18  'crucial': often a technical qualifier; keep if the claim needs it
 FIXES  none (nothing mechanical to change)
 ```
 
 Zero fixable hits and zero changes: the fixes are idempotent. What is left is
-the 25 flag-only hits, which are the sentences a rule engine should not touch.
+the 23 flag-only hits, which are the sentences a rule engine should not touch.
 The full second report is
 [`examples/rerun-report.txt`](examples/rerun-report.txt).
 
@@ -135,7 +135,7 @@ Only patterns with one correct mechanical repair:
 | R05 | wordy filler with a shorter form | `in order to` -> `to`, `due to the fact that` -> `because` |
 | R06 | redundant hedge pair | `could potentially` -> `could` |
 | R08 | editorialising sentence opener | `Moreover, ` / `Furthermore, ` / `Overall, ` deleted |
-| R10 | copula avoidance | `serves as` -> `is`, `boasts` -> `has` |
+| R10 | copula avoidance before an article | `serves as a bridge` -> `is a bridge`, `boasts` -> `has` |
 | R16 | chat residue in a whole sentence | `I hope this helps.` deleted |
 | R17 | curly quotes | `“x”` -> `"x"` |
 
@@ -148,10 +148,10 @@ line, the matched text and the reason, and leaves the sentence alone:
 - **R07** the same two-word sentence opener three or more times in one paragraph
 - **R09** inflated significance (`serves as a testament`, `marks a pivotal moment`, `the future looks bright`)
 - **R11** unnamed authority (`experts believe`, `studies show`) with no citation
-- **R12** forced triads (`fast, reliable, and scalable`)
-- **R13** passive with a `by` phrase, or an impersonal frame (`it was found that`)
+- **R12** forced triads of evaluative adjectives (`fast, reliable, and scalable`). A three-item list of nouns or methods (`identification, estimation, and inference`) is normal technical writing and is not flagged
+- **R13** passive whose `by` phrase names people or an organisation (`is implemented by the on-call team`), or an impersonal frame (`it was found that`). A passive with a thing as the actor (`is suppressed by the feedback loop`, `can be verified by inspection`) is ordinary scientific writing and is not flagged
 - **R14** sentences over 40 words
-- **R15** paragraphs over 150 words or 8 sentences
+- **R15** paragraphs over 150 words or 8 sentences, outside an `abstract` environment
 - **R18** vague association (`in connection with`)
 - **R19** one-line closer that restates the point
 - **R20** participial tail that asserts significance (`, highlighting the importance`)
@@ -212,6 +212,15 @@ Fixtures under `tests/fixtures/`:
   they are never touched
 - `clean.tex` is ordinary technical prose and must produce zero violations
 - `locked.tex` has tells only inside locked regions and must produce zero
+
+## False positives
+
+The rules were checked against published academic prose, not only against this
+repo's fixtures: 31 abstracts and introductions from 12 arXiv fields, 6,940
+words, run report-only. That audit cut the flag rate from 8.79 to 4.61 hits per
+1,000 words by narrowing four rules, and it is written up in
+[`docs/false-positive-audit.md`](docs/false-positive-audit.md), with the numbers
+before and after and the reason for each change.
 
 ## Scope and honesty
 
