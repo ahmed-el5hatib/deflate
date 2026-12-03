@@ -15,9 +15,10 @@ Exit codes
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
-from . import engine, report, rules, verify
+from . import config, engine, report, rules, verify
 
 
 def _parse_rule_list(value: str | None) -> set[str] | None:
@@ -84,6 +85,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-per-rule", type=int, default=0,
                    help="print at most N examples per rule (0 = all)")
     p.add_argument("--list-rules", action="store_true", help="print the rule table and exit")
+    p.add_argument("--config", metavar="FILE",
+                   help="project config (.deflate.json); defaults to one next to the input file")
     p.add_argument("-i", "--interactive", action="store_true",
                    help="ask before applying each change: y(es), n(o), a(ll), q(uit)")
     args = p.parse_args(argv)
@@ -101,16 +104,28 @@ def main(argv: list[str] | None = None) -> int:
         print(f"deflate: cannot read {args.tex}: {exc}", file=sys.stderr)
         return 3
 
+    cfg = None
+    cfg_path = args.config or config.discover(args.tex)
+    if cfg_path:
+        try:
+            cfg = config.load(cfg_path)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"deflate: bad config {cfg_path}: {exc}", file=sys.stderr)
+            return 3
+
     only = _parse_rule_list(args.only)
     ignore = _parse_rule_list(args.ignore)
     decide = _interactive_decider() if args.interactive else None
     analysis = engine.run(text, only=only, ignore=ignore, min_severity=args.min_severity,
-                          decide=decide)
+                          decide=decide, config=cfg)
 
     vrep = verify.verify(analysis.doc, analysis.output_text,
                          allowed_splits=analysis.splits,
                          stats_in=analysis.stats_in, stats_out=analysis.stats_out,
                          from_name=args.tex, to_name=args.write or "<output>")
+
+    if cfg and not args.json:
+        print(f"config  {cfg.path}")
 
     if args.json:
         print(report.render_json(analysis, vrep, args.tex))

@@ -461,3 +461,78 @@ class Interactive(unittest.TestCase):
         code, out, _ = self.run_cli("n\nn\nn\n")
         self.assertEqual(code, 0)
         self.assertIn("declined; left as written", out)
+
+
+class ProjectConfig(unittest.TestCase):
+    """`.deflate.json`: whitelist, per-rule off, per-rule severity."""
+
+    TEXT = ("\\begin{document}\n"
+            "We leverage the scheduler. The design is implemented by the on-call team.\n"
+            "\\end{document}\n")
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.src = os.path.join(self.dir, "paper.tex")
+        with open(self.src, "w", encoding="utf-8") as fh:
+            fh.write(self.TEXT)
+
+    def write_config(self, data: dict) -> str:
+        path = os.path.join(self.dir, ".deflate.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+        return path
+
+    def run_cli(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = cli.main([self.src, *extra])
+        return code, buf.getvalue()
+
+    def test_whitelist_suppresses_a_term(self):
+        self.write_config({"whitelist": {"terms": ["leverage"]}})
+        code, out = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertNotIn("R01 inflated word", out)
+
+    def test_rule_can_be_switched_off(self):
+        self.write_config({"deflate": {"ignore": ["R13"]}})
+        code, out = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertNotIn("R13", out)
+
+    def test_rule_can_be_disabled_by_table(self):
+        self.write_config({"rules": {"R13": {"enabled": False}}})
+        code, out = self.run_cli()
+        self.assertEqual(code, 0)
+        self.assertNotIn("R13", out)
+
+    def test_severity_override_shows_and_gates(self):
+        self.write_config({"rules": {"R13": {"severity": "error"}}})
+        code, out = self.run_cli("--fail-on", "error")
+        self.assertEqual(code, 1)
+        self.assertIn("R13 passive with hidden actor [error, flag]", out)
+
+    def test_config_is_discovered_next_to_the_input(self):
+        self.write_config({"whitelist": {"terms": ["leverage"]}})
+        code, out = self.run_cli()
+        self.assertIn("config  ", out)
+        self.assertIn(".deflate.json", out)
+
+    def test_explicit_config_path(self):
+        path = os.path.join(self.dir, "custom.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"whitelist": {"terms": ["leverage"]}}, fh)
+        code, out = self.run_cli("--config", path)
+        self.assertIn("custom.json", out)
+
+    def test_bad_config_exits_three(self):
+        path = os.path.join(self.dir, "bad.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("{not json")
+        code, _ = self.run_cli("--config", path)
+        self.assertEqual(code, 3)
+
+    def test_bad_severity_is_rejected(self):
+        self.write_config({"rules": {"R13": {"severity": "critical"}}})
+        code, _ = self.run_cli()
+        self.assertEqual(code, 3)

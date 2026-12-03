@@ -181,6 +181,34 @@ report as a flag, so nothing silently disappears. The verifier runs on the
 patched text afterwards exactly as it does without `-i`, and a failure still
 refuses the write.
 
+## Project config
+
+Drop a `.deflate.json` next to the paper, or pass `--config FILE`, and the run
+picks it up. The full example is
+[`docs/deflate.config.example.json`](docs/deflate.config.example.json):
+
+```json
+{
+  "deflate": {"ignore": ["R14"], "min_severity": "info"},
+  "rules": {
+    "R15": {"enabled": false},
+    "R13": {"severity": "warn"}
+  },
+  "whitelist": {"terms": ["leverage", "novel", "robust", "key factor"]}
+}
+```
+
+- `deflate.ignore` switches rules off entirely; `rules.<ID>.enabled = false`
+  does the same per rule.
+- `rules.<ID>.severity` raises or lowers one rule for this project, and the new
+  severity drives both the report and `--fail-on`.
+- `whitelist.terms` is matched against the exact text a rule matched, so a
+  whitelisted term is never replaced and never flagged. That is how you keep a
+  word that is ordinary vocabulary in your field.
+
+An unreadable or malformed config stops the run with exit code 3 rather than
+being ignored.
+
 ## The verifier
 
 Every run is checked before anything is written. If any check fails, the tool
