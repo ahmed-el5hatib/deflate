@@ -11,8 +11,15 @@ bibliography are locked and never touched.
 
 ## How to use
 
-Python 3.10 or newer, standard library only, nothing to install. From the repo
-root:
+Python 3.10 or newer, standard library only, nothing to install. Run it from the
+repo root, or install it and get a `deflate` command:
+
+```bash
+pip install .
+deflate paper.tex --diff
+```
+
+From the repo root:
 
 ```bash
 python3 -m deflate paper.tex                  # report
@@ -276,6 +283,11 @@ python3 -m deflate --list-rules                 # the rule table
 ```bash
 python3 -m unittest discover -s tests -t .
 ```
+
+The CI workflow example in [`.github/workflows/deflate.yml`](.github/workflows/deflate.yml)
+installs the package, runs the tests, writes a Markdown report for the sample as
+a build artifact, and runs the tool on `examples/patched.tex` with
+`--fail-on error` so a regression in the fixer or the verifier fails the build.
 
 51 tests: segmentation, per-rule detection, fixer output, verifier failures,
 sentence splitting, CLI behaviour, idempotency, and a clean-prose fixture that
