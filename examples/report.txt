@@ -1,0 +1,157 @@
+deflate 0.1  examples/dirty.tex
+prose 528 words, 41 sentences, 25 paragraphs | locked: cite 1, code 1, comment 1, eqref 1, equation 1, figure 1, label 1, maketitle 1, math 1, postamble 1, preamble 1, ref 1, section 3, table 1, thebibliography 1, verbatim 1
+
+VIOLATIONS  59 (error 31, warn 19, info 9; fixable 31, flag-only 28)
+  R01 inflated word [error, fix] 6
+    L12:79  'delve into' -> 'look at'
+              "delve into"
+    L16:40  'utilize' -> 'use'
+              "utilize"
+    L20:68  'a testament to' -> 'evidence of'
+              "a testament to"
+    L20:114  'pivotal' -> 'central'
+              "pivotal"
+    L42:101  'seamless' -> 'smooth'
+              "seamless"
+    L63:22  'underscore' -> 'show'
+              "underscore"
+  R02 staged run-up [error, fix] 4
+    L12:1  run-up 'It is worth noting that' removed
+              "It is worth noting that "
+    L12:72  run-up 'Let us' removed
+              "Let us "
+    L22:57  run-up 'Here's the thing:' removed
+              "Here's the thing: "
+    L24:20  run-up 'Let us' removed
+              "Let us "
+  R03 not-X-but-Y [error, fix] 2
+    L12:128  'not only X but also Y' -> 'X and Y'
+              "not only simple but also fast"
+    L22:89  'not only X but also Y' -> 'X and Y'
+              "not just fast, but also small"
+  R04 dash as connector [error, fix] 2
+    L14:14  dash connector replaced by ','
+              " — "
+    L14:30  dash connector replaced by ','
+              " — "
+  R05 filler phrase [error, fix] 3
+    L16:1  'In order to' -> 'To'
+              "In order to"
+    L16:67  'Due to the fact that' -> 'Because'
+              "Due to the fact that"
+    L54:46  'In order to' -> 'To'
+              "In order to"
+  R06 stacked qualifier [error, fix] 1
+    L16:110  stacked hedge 'could potentially' -> 'could'
+              "could potentially"
+  R08 editorialising opener [error, fix] 6
+    L12:215  editorialising opener 'furthermore,' removed
+              "Furthermore, "
+    L12:250  editorialising opener 'moreover,' removed
+              "Moreover, "
+    L12:282  editorialising opener 'additionally,' removed
+              "Additionally, "
+    L22:120  editorialising opener 'overall,' removed
+              "Overall, "
+    L22:139  editorialising opener 'in conclusion,' removed
+              "In conclusion, "
+    L63:1  editorialising opener 'overall,' removed
+              "Overall, "
+  R10 copula avoidance [error, fix] 2
+    L20:13  copula avoidance 'serves as' -> 'is'
+              "serves as"
+    L20:58  copula avoidance 'stands as' -> 'is'
+              "stands as"
+  R16 chatbot residue [error, fix] 1
+    L24:1  chat residue 'I hope this helps' - sentence removed
+              "I hope this helps. "
+  R17 curly quote [error, fix] 4
+    L22:1  curly quote '“' -> '"'
+              "“"
+    L22:11  curly quote '”' -> '"'
+              "”"
+    L22:32  curly quote '“' -> '"'
+              "“"
+    L22:55  curly quote '”' -> '"'
+              "”"
+  R01R inflated word (check context) [warn, flag] 5
+    L12:42  'crucial': often a technical qualifier; keep if the claim needs it
+              "crucial"
+    L20:70  'testament': usually empty
+              "testament"
+    L42:90  'robust': often a statistical or engineering term (robustness checks, robust estimation)
+              "robust"
+    L54:21  'comprehensive': often part of a title or a named survey
+              "comprehensive"
+    L54:39  'novel': a claim word; the paper may mean it literally
+              "novel"
+  R03R not-X-but-Y (needs rewrite) [warn, flag] 2
+    L12:173  negative contrast; state the positive claim directly
+              "not merely a sketch, it is"
+    L14:176  negative contrast; state the positive claim directly
+              "not a tool, but"
+  R06R hedging phrase [warn, flag] 1
+    L20:330  hedge 'arguably' - check the claim needs it
+              "arguably"
+  R07 duplicated opener [warn, flag] 1
+    L20:1  opener 'the design...' repeats 3 times in this paragraph; merge or change the subject
+              "The service serves as a bridge between t"
+  R09 inflated significance [warn, flag] 3
+    L20:58  significance inflation 'stands as a testament' - keep the fact, drop the framing
+              "stands as a testament"
+    L22:154  significance inflation 'the future looks bright' - keep the fact, drop the framing
+              "the future looks bright"
+    L63:22  significance inflation 'underscore the importance' - keep the fact, drop the framing
+              "underscore the importance"
+  R11 vague attribution [warn, flag] 2
+    L20:147  unnamed authority 'Experts believe' - name the source or cut the claim
+              "Experts believe"
+    L52:119  unnamed authority 'Studies show' - name the source or cut the claim
+              "Studies show"
+  R14 long sentence [warn, flag] 2
+    L16:203  112 words - split at a clause boundary
+              "The scheduler runs every 20\,ms and the watchdog is served at 5\,ms, and the counter is..."
+    L16:744  47 words - split at a clause boundary
+              "The second pass then repeats every one of those steps in the same order, and each repet..."
+  R18 vague association [warn, flag] 1
+    L52:206  vague association 'in connection with' - name the relationship
+              "in connection with"
+  R20 shallow -ing clause [warn, flag] 2
+    L52:239  participial tail 'highlighting' asserts significance - cut it or state the fact
+              ", highlighting"
+    L63:70  participial tail 'reflecting' asserts significance - cut it or state the fact
+              ", reflecting"
+  R12 forced triad [info, flag] 1
+    L20:196  three-item list 'fast, reliable, and scalable' - use the count the meaning needs
+              "fast, reliable, and scalable"
+  R13 passive with hidden actor [info, flag] 4
+    L14:74  passive with a by-phrase 'is drained by' - name the actor if it is clearer
+              "is drained by"
+    L20:237  passive with a by-phrase 'is implemented by' - name the actor if it is clearer
+              "is implemented by"
+    L20:284  passive with a by-phrase 'was validated by' - name the actor if it is clearer
+              "was validated by"
+    L52:92  passive with a by-phrase 'is anchored by' - name the actor if it is clearer
+              "is anchored by"
+  R15 long paragraph [info, flag] 1
+    L16:1  194 words in 4 sentences; split by topic
+              "In order to keep the timing budget, we u"
+  R19 one-line closer [info, flag] 1
+    L18:1  short paragraph that restates the point instead of adding to it
+              "That is the real win."
+  R21 title-case heading [info, flag] 2
+    L10:10  title case in a heading - use sentence case
+              "Introduction and Motivation Overview"
+    L50:10  title case in a heading - use sentence case
+              "Transport Design and Analysis Overview"
+
+FIXES  31 applied (sentence splits 0, sentences removed 1)
+  R01 6, R02 4, R03 2, R04 2, R05 3, R06 1, R08 6, R10 2, R16 1, R17 4
+
+VERIFY  PASS
+  ok   numbers      numbers: identical
+  ok   citations    cite/ref keys (6): identical
+  ok   math         math spans: 1 -> 1
+  ok   locked regions locked spans and prose spans unchanged
+  ok   sentences    41 -> 40 sentences (allowed up to 41: 0 split(s) from fixes)
+  ok   words        528 -> 487 words (-7.8%)

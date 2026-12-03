@@ -1,0 +1,49 @@
+--- examples/dirty.tex
++++ examples/patched.tex
+@@ -10,17 +10,17 @@
+ \section{Introduction and Motivation Overview}
+ % a comment with a pivotal delve into the tapestry - must never be touched
+-It is worth noting that log shippers are crucial to modern operations. Let us delve into the details of our approach, which is not only simple but also fast. The design is not merely a sketch, it is a full system. Furthermore, the results are good. Moreover, the counters hold up. Additionally, the code is short.
++Log shippers are crucial to modern operations. Look at the details of our approach, which is simple and fast. The design is not merely a sketch, it is a full system. The results are good. The counters hold up. The code is short.
+ 
+-The collector — a small agent — drains the queue every 10\,ms. The queue is drained by the collector at a rate of 10\,ms, and the records are stored in a ring buffer. This is not a tool, but a mirror of the deployment. A tempting approach would be to poll the queue continuously.
++The collector, a small agent, drains the queue every 10\,ms. The queue is drained by the collector at a rate of 10\,ms, and the records are stored in a ring buffer. This is not a tool, but a mirror of the deployment. A tempting approach would be to poll the queue continuously.
+ 
+-In order to keep the timing budget, we utilize a dedicated timer. Due to the fact that the queue is slow, we could potentially reduce the drain rate, and the design is high-quality and well-documented. The scheduler runs every 20\,ms and the watchdog is served at 5\,ms, and the counter is reset at 100\,ms, and the log is flushed at 1000\,ms, and the buffer is drained at 250\,ms, and the flag is cleared at 4000\,ms, and the tick is recorded at 8000\,ms, and the trace is closed at 9000\,ms, and the buffer is freed at 9500\,ms, and the run ends at 10000\,ms, and the summary is written at 12000\,ms, and the report is sealed at 15000\,ms, and the archive is copied at 20000\,ms, which makes the whole loop far too long to read comfortably. The second pass then repeats every one of those steps in the same order, and each repetition adds a fixed overhead of roughly two microseconds per step, so the measured total stays close to the predicted total for every one of the twelve cells in the campaign.
++To keep the timing budget, we use a dedicated timer. Because the queue is slow, we could reduce the drain rate, and the design is high-quality and well-documented. The scheduler runs every 20\,ms and the watchdog is served at 5\,ms, and the counter is reset at 100\,ms, and the log is flushed at 1000\,ms, and the buffer is drained at 250\,ms, and the flag is cleared at 4000\,ms, and the tick is recorded at 8000\,ms, and the trace is closed at 9000\,ms, and the buffer is freed at 9500\,ms, and the run ends at 10000\,ms, and the summary is written at 12000\,ms, and the report is sealed at 15000\,ms, and the archive is copied at 20000\,ms, which makes the whole loop far too long to read comfortably. The second pass then repeats every one of those steps in the same order, and each repetition adds a fixed overhead of roughly two microseconds per step, so the measured total stays close to the predicted total for every one of the twelve cells in the campaign.
+ 
+ That is the real win.
+ 
+-The service serves as a bridge between the two tiers and stands as a testament to careful engineering, marking a pivotal moment in log transport. Experts believe that this matters. The design is fast, reliable, and scalable. The design is implemented by the on-call team. The design was validated by an external lab. The gain is arguably small.
++The service is a bridge between the two tiers and is evidence of careful engineering, marking a central moment in log transport. Experts believe that this matters. The design is fast, reliable, and scalable. The design is implemented by the on-call team. The design was validated by an external lab. The gain is arguably small.
+ 
+-“Honestly,” the operator said, “the counters are fine.” Here's the thing: the system is not just fast, but also small. Overall, it works. In conclusion, the future looks bright.
++"Honestly," the operator said, "the counters are fine." The system is fast and small. It works. The future looks bright.
+ 
+-I hope this helps. Let us consider the next section.
++Consider the next section.
+ 
+ \begin{table}[t]
+@@ -40,5 +40,5 @@
+ \end{equation}
+ 
+-As shown in Eq.~\eqref{eq:bus} and Section~\ref{sec:proto}, the value $x \in \{0,1\}$ is robust and seamless.
++As shown in Eq.~\eqref{eq:bus} and Section~\ref{sec:proto}, the value $x \in \{0,1\}$ is robust and smooth.
+ 
+ \begin{verbatim}
+@@ -52,5 +52,5 @@
+ We use \code{send_seq} and \cite{okafor24, lindqvist25} to anchor the receipt. The receipt is anchored by the sender. Studies show that this reduces latency. The design is associated with the earlier work in connection with the change log, highlighting the importance of batching.
+ 
+-Our contribution is comprehensive and novel. In order to test it, we ran 12 repetitions over 9 cells. The median drain latency was 100\% of the budget in every cell, and the queue depth stayed in the range 1,024.5--1,031.2 records.
++Our contribution is comprehensive and novel. To test it, we ran 12 repetitions over 9 cells. The median drain latency was 100\% of the budget in every cell, and the queue depth stayed in the range 1,024.5--1,031.2 records.
+ 
+ \begin{figure}[t]
+@@ -61,5 +61,5 @@
+ 
+ \section*{Conclusion}
+-Overall, the results underscore the importance of careful engineering, reflecting a commitment to quality. That distinction matters.
++The results show the importance of careful engineering, reflecting a commitment to quality. That distinction matters.
+ 
+ \begin{thebibliography}{9}
+
+wrote examples/patched.tex

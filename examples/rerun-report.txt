@@ -1,0 +1,78 @@
+deflate 0.1  examples/patched.tex
+prose 487 words, 40 sentences, 25 paragraphs | locked: cite 1, code 1, comment 1, eqref 1, equation 1, figure 1, label 1, maketitle 1, math 1, postamble 1, preamble 1, ref 1, section 3, table 1, thebibliography 1, verbatim 1
+
+VIOLATIONS  25 (error 0, warn 16, info 9; fixable 0, flag-only 25)
+  R01R inflated word (check context) [warn, flag] 4
+    L12:18  'crucial': often a technical qualifier; keep if the claim needs it
+              "crucial"
+    L42:90  'robust': often a statistical or engineering term (robustness checks, robust estimation)
+              "robust"
+    L54:21  'comprehensive': often part of a title or a named survey
+              "comprehensive"
+    L54:39  'novel': a claim word; the paper may mean it literally
+              "novel"
+  R03R not-X-but-Y (needs rewrite) [warn, flag] 2
+    L12:125  negative contrast; state the positive claim directly
+              "not merely a sketch, it is"
+    L14:174  negative contrast; state the positive claim directly
+              "not a tool, but"
+  R06R hedging phrase [warn, flag] 1
+    L20:313  hedge 'arguably' - check the claim needs it
+              "arguably"
+  R07 duplicated opener [warn, flag] 1
+    L20:1  opener 'the design...' repeats 3 times in this paragraph; merge or change the subject
+              "The service is a bridge between the two"
+  R09 inflated significance [warn, flag] 1
+    L22:97  significance inflation 'The future looks bright' - keep the fact, drop the framing
+              "The future looks bright"
+  R11 vague attribution [warn, flag] 2
+    L20:130  unnamed authority 'Experts believe' - name the source or cut the claim
+              "Experts believe"
+    L52:119  unnamed authority 'Studies show' - name the source or cut the claim
+              "Studies show"
+  R14 long sentence [warn, flag] 2
+    L16:165  112 words - split at a clause boundary
+              "The scheduler runs every 20\,ms and the watchdog is served at 5\,ms, and the counter is..."
+    L16:706  47 words - split at a clause boundary
+              "The second pass then repeats every one of those steps in the same order, and each repet..."
+  R18 vague association [warn, flag] 1
+    L52:206  vague association 'in connection with' - name the relationship
+              "in connection with"
+  R20 shallow -ing clause [warn, flag] 2
+    L52:239  participial tail 'highlighting' asserts significance - cut it or state the fact
+              ", highlighting"
+    L63:55  participial tail 'reflecting' asserts significance - cut it or state the fact
+              ", reflecting"
+  R12 forced triad [info, flag] 1
+    L20:179  three-item list 'fast, reliable, and scalable' - use the count the meaning needs
+              "fast, reliable, and scalable"
+  R13 passive with hidden actor [info, flag] 4
+    L14:72  passive with a by-phrase 'is drained by' - name the actor if it is clearer
+              "is drained by"
+    L20:220  passive with a by-phrase 'is implemented by' - name the actor if it is clearer
+              "is implemented by"
+    L20:267  passive with a by-phrase 'was validated by' - name the actor if it is clearer
+              "was validated by"
+    L52:92  passive with a by-phrase 'is anchored by' - name the actor if it is clearer
+              "is anchored by"
+  R15 long paragraph [info, flag] 1
+    L16:1  187 words in 4 sentences; split by topic
+              "To keep the timing budget, we use a dedi"
+  R19 one-line closer [info, flag] 1
+    L18:1  short paragraph that restates the point instead of adding to it
+              "That is the real win."
+  R21 title-case heading [info, flag] 2
+    L10:10  title case in a heading - use sentence case
+              "Introduction and Motivation Overview"
+    L50:10  title case in a heading - use sentence case
+              "Transport Design and Analysis Overview"
+
+FIXES  none (nothing mechanical to change)
+
+VERIFY  PASS
+  ok   numbers      numbers: identical
+  ok   citations    cite/ref keys (6): identical
+  ok   math         math spans: 1 -> 1
+  ok   locked regions locked spans and prose spans unchanged
+  ok   sentences    40 -> 40 sentences (allowed up to 40: 0 split(s) from fixes)
+  ok   words        487 -> 487 words (+0.0%)
