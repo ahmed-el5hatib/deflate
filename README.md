@@ -1,5 +1,8 @@
 # deflate
 
+![deflate reporting violations in a LaTeX file, with the fix for each](docs/cli.png)
+
+
 A deterministic checker and fixer for AI-tell writing patterns in LaTeX academic
 prose. No model, no API call, no rewriting service: a rule engine plus a
 verifier. Same input always gives the same output, and every change is shown as
